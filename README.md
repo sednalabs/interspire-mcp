@@ -166,6 +166,20 @@ Step1 handoff, posts the preserved Complete/save form, and then proves the
 Step1 value from a fresh admin session. Mixed Step1 campaign-name plus body
 edits fail closed so operators can verify each surface independently.
 
+## Local access and final dispatch
+
+The [stdio entry point](src/main.rs) uses local provider access. Keep
+the [guarded write checks](src/guarded_write.rs) separate from the
+[final send decision](src/live/send.rs). Approval for a preview must
+remain bound to its exact target and content. The production and seed
+send paths refuse final dispatch where the upstream cannot enforce that
+binding atomically. Enabling a write option does not remove this limit.
+
+Use fixtures to exercise a permitted read and a changed target after
+preview. Check that a refusal produces no outbound send request. If a
+change weakens this protection, disable writes and restore the previously
+verified build before resuming.
+
 ## Quick Start
 
 For operational installs, use the hosted GitHub Actions binary artifact:
