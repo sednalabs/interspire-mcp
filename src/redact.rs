@@ -76,14 +76,9 @@ fn marker_needs_following_secret_redaction(part: &str, marker: &str) -> bool {
         return false;
     };
     let after_marker = &part[marker_start + marker.len()..];
-    if after_marker
+    !after_marker
         .chars()
         .any(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '@' | '/' | '.'))
-    {
-        return false;
-    }
-
-    true
 }
 
 fn is_secret_separator(part: &str) -> bool {
@@ -334,5 +329,39 @@ mod tests {
         assert!(!output.contains("bob"));
         assert!(!output.contains("example.net"));
         assert_eq!(output.matches("[redacted-email]").count(), 3);
+    }
+
+    #[test]
+    fn separated_secret_marker_predicate_preserves_exact_suffix_cases() {
+        for (part, expected) in [
+            ("unrelated", false),
+            ("token", true),
+            ("TOKEN:", true),
+            ("token=", true),
+            ("token::", true),
+            ("token:\"", true),
+            ("token:π", true),
+            ("token=inline", false),
+            ("token=@", false),
+            ("token=/", false),
+            ("token=.", false),
+            ("token-token:", false),
+        ] {
+            assert_eq!(
+                marker_needs_following_secret_redaction(part, "token"),
+                expected,
+                "{part}"
+            );
+        }
+    }
+
+    #[test]
+    fn separated_and_inline_marker_values_stay_redacted() {
+        let output =
+            redact_sensitive_text("token: fixture separated cookie=inline-fixture end");
+
+        assert!(!output.contains("fixture"));
+        assert!(!output.contains("inline-fixture"));
+        assert!(output.contains("[redacted]"));
     }
 }
