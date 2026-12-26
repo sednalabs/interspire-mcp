@@ -357,8 +357,7 @@ mod tests {
 
     #[test]
     fn separated_and_inline_marker_values_stay_redacted() {
-        let output =
-            redact_sensitive_text("token: fixture separated cookie=inline-fixture end");
+        let output = redact_sensitive_text("token: fixture separated cookie=inline-fixture end");
 
         assert!(!output.contains("fixture"));
         assert!(!output.contains("inline-fixture"));
